@@ -1,0 +1,114 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aprender Tablas de Multiplicar</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; padding: 20px; }
+    h1 { color: #2c3e50; }
+    #question { font-size: 2rem; margin: 20px 0; }
+    input { padding: 10px; font-size: 1.2rem; width: 100px; text-align: center; }
+    button { padding: 10px 20px; font-size: 1rem; margin-top: 10px; }
+    .feedback { font-size: 2rem; margin: 10px; }
+    #stats { margin-top: 20px; }
+    canvas { margin-top: 20px; max-width: 100%; }
+  </style>
+</head>
+<body>
+  <h1>📚 Tablas de Multiplicar</h1>
+  <div id="question"></div>
+  <input type="number" id="answer" placeholder="Tu respuesta" />
+  <button onclick="checkAnswer()">Responder</button>
+  <div class="feedback" id="feedback"></div>
+  <button onclick="finishSession()">Terminar</button>
+
+  <div id="stats" style="display:none;">
+    <h2>📊 Estadísticas</h2>
+    <p>Aciertos: <span id="correctCount"></span></p>
+    <p>Fallos: <span id="wrongCount"></span></p>
+    <canvas id="progressChart"></canvas>
+    <p id="motivacion"></p>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    let num1, num2, correctAnswer;
+    let correct = 0, wrong = 0;
+    let sessionFinished = false;
+
+    function newQuestion() {
+      num1 = Math.floor(Math.random() * 10) + 1;
+      num2 = Math.floor(Math.random() * 10) + 1;
+      correctAnswer = num1 * num2;
+      document.getElementById("question").innerText = `${num1} × ${num2} = ?`;
+      document.getElementById("answer").value = "";
+      document.getElementById("feedback").innerText = "";
+    }
+
+    function checkAnswer() {
+      let ans = parseInt(document.getElementById("answer").value);
+      if (isNaN(ans)) return;
+
+      if (ans === correctAnswer) {
+        correct++;
+        document.getElementById("feedback").innerText = "✅ Correcto";
+        newQuestion();
+      } else {
+        wrong++;
+        document.getElementById("feedback").innerText = "❌ Intenta otra vez";
+      }
+    }
+
+    function finishSession() {
+      sessionFinished = true;
+      document.getElementById("stats").style.display = "block";
+      document.getElementById("correctCount").innerText = correct;
+      document.getElementById("wrongCount").innerText = wrong;
+
+      // Guardar progreso en localStorage
+      let today = new Date().toLocaleDateString("es-ES");
+      let history = JSON.parse(localStorage.getItem("progress")) || {};
+      history[today] = { correct, wrong };
+      localStorage.setItem("progress", JSON.stringify(history));
+
+      drawChart(history);
+
+      // Motivación
+      let motivacion = document.getElementById("motivacion");
+      if (correct > wrong) {
+        motivacion.innerText = "🎉 ¡Muy bien! Cada día mejoras más.";
+      } else {
+        motivacion.innerText = "💪 No pasa nada, sigue practicando y lo conseguirás.";
+      }
+    }
+
+    function drawChart(history) {
+      let labels = Object.keys(history);
+      let correctData = labels.map(d => history[d].correct);
+      let wrongData = labels.map(d => history[d].wrong);
+
+      new Chart(document.getElementById("progressChart"), {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            { label: "Aciertos", data: correctData, borderColor: "green", fill: false },
+            { label: "Fallos", data: wrongData, borderColor: "red", fill: false }
+          ]
+        }
+      });
+    }
+
+    // Registrar service worker para PWA
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+
+    newQuestion();
+  </script>
+</body>
+</html>
